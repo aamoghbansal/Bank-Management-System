@@ -1,104 +1,212 @@
 # Bank Management System
 
-A desktop banking application built with Java Swing and MySQL. Supports account
-creation, login authentication, deposits, withdrawals, and transaction history,
-with all data persisted in a relational database.
+A desktop banking application built with **Java Swing and MySQL** for managing customer accounts and banking transactions.
+
+The application supports account creation, secure login, deposits, withdrawals, and transaction history while using database transactions and parameterized SQL queries for safer data handling.
 
 ## Features
 
-- **Account creation** — register with a name, account number, and password
-- **Login authentication** — passwords are hashed with SHA-256, never stored in plain text
-- **Deposits and withdrawals** — balance updates are wrapped in a database transaction
-  with row-level locking (`SELECT ... FOR UPDATE`), so concurrent operations on the
-  same account can't corrupt the balance
-- **Transaction history** — every deposit/withdrawal is logged with type, amount,
-  resulting balance, and timestamp
-- **SQL injection safe** — every query uses `PreparedStatement` placeholders, never
-  string concatenation
+- Account creation
+- Login authentication
+- SHA-256 password hashing
+- Deposit functionality
+- Withdrawal functionality
+- Balance management
+- Transaction history
+- MySQL database persistence
+- SQL-injection-safe database queries using `PreparedStatement`
+- Transactional balance updates
+- Row-level locking using `SELECT ... FOR UPDATE`
 
-## Tech stack
+## Tech Stack
 
-- **Java 21** (Swing for the UI)
-- **MySQL 8** (persistence)
-- **Maven** (build and dependency management)
-- **MySQL Connector/J** (JDBC driver)
+- **Java 21**
+- **Java Swing**
+- **MySQL 8**
+- **JDBC / MySQL Connector/J**
+- **Maven**
 
-## Project structure
+## Architecture
 
+```text
+Java Swing UI
+     │
+     ▼
+Bank Service Layer
+     │
+     ├── Authentication
+     ├── Account Operations
+     └── Transaction Operations
+     │
+     ▼
+JDBC / PreparedStatement
+     │
+     ▼
+MySQL Database
 ```
+
+## Project Structure
+
+```text
 src/main/java/com/bank/
-├── Main.java                  # entry point, launches the login screen
-├── db/DBConnection.java       # JDBC connection to MySQL
-├── model/User.java            # user record (id, name, account number, balance)
-├── service/BankService.java   # all database logic: register, login, deposit,
-│                               # withdraw, transaction history
-├── ui/LoginFrame.java         # login screen
-├── ui/RegisterFrame.java      # account creation screen
-├── ui/DashboardFrame.java     # main screen: balance, deposit, withdraw, history
-└── util/PasswordUtil.java     # SHA-256 password hashing
+├── Main.java
+├── db/
+│   └── DBConnection.java
+├── model/
+│   └── User.java
+├── service/
+│   └── BankService.java
+├── ui/
+│   ├── LoginFrame.java
+│   ├── RegisterFrame.java
+│   └── DashboardFrame.java
+└── util/
+    └── PasswordUtil.java
 
-database/schema.sql            # MySQL schema (users, transactions tables)
+database/
+└── schema.sql
+
+pom.xml
 ```
 
-## Getting started
+## Database Design
 
-### 1. Set up the database
-Make sure MySQL is running locally, then load the schema:
-```bash
-mysql -u root -p < database/schema.sql
-```
-This creates the `bank_management` database with `users` and `transactions` tables.
+### Users
 
-### 2. Configure your database credentials
-Open `src/main/java/com/bank/db/DBConnection.java` and replace the placeholder
-password with your local MySQL password:
-```java
-private static final String PASSWORD = "YOUR_MYSQL_PASSWORD";
-```
-
-### 3. Build and run
-```bash
-mvn clean package
-mvn exec:java
-```
-
-The login screen will open. Use "Create Account" to register a new user, then
-log in to reach the dashboard.
-
-## Database schema
-
-**users**
-| Column | Type | Notes |
+| Column | Type | Description |
 |---|---|---|
-| id | INT | Primary key, auto-increment |
-| full_name | VARCHAR(100) | |
-| account_number | VARCHAR(20) | Unique |
-| password_hash | VARCHAR(64) | SHA-256 hash |
-| balance | DECIMAL(15,2) | Default 0.00 |
-| created_at | TIMESTAMP | Default current timestamp |
+| `id` | INT | Primary key |
+| `full_name` | VARCHAR(100) | Customer name |
+| `account_number` | VARCHAR(20) | Unique account number |
+| `password_hash` | VARCHAR(64) | SHA-256 password hash |
+| `balance` | DECIMAL(15,2) | Current account balance |
+| `created_at` | TIMESTAMP | Account creation time |
 
-**transactions**
-| Column | Type | Notes |
+### Transactions
+
+| Column | Type | Description |
 |---|---|---|
-| id | INT | Primary key, auto-increment |
-| account_number | VARCHAR(20) | Foreign key → users.account_number |
-| transaction_type | ENUM | `DEPOSIT` or `WITHDRAWAL` |
-| amount | DECIMAL(15,2) | |
-| balance_after | DECIMAL(15,2) | Balance immediately after this transaction |
-| transaction_time | TIMESTAMP | Default current timestamp |
+| `id` | INT | Primary key |
+| `account_number` | VARCHAR(20) | Related account |
+| `transaction_type` | ENUM | Deposit or withdrawal |
+| `amount` | DECIMAL(15,2) | Transaction amount |
+| `balance_after` | DECIMAL(15,2) | Balance after transaction |
+| `transaction_time` | TIMESTAMP | Transaction timestamp |
 
-## Security notes
+## Security & Data Integrity
 
-- Passwords are hashed with SHA-256 before being stored — the plain-text
-  password is never written to the database.
-- All SQL queries use parameterized `PreparedStatement`s, which prevents SQL
-  injection regardless of what a user types into the form fields.
-- **Do not commit real database credentials.** `DBConnection.java` ships with
-  a placeholder password; keep it that way in version control and only set
-  the real value in your local, uncommitted copy.
+### Password Protection
 
-## Requirements
+Passwords are hashed using SHA-256 before being stored in the database. Plain-text passwords are not persisted.
+
+### SQL Injection Protection
+
+Database operations use parameterized `PreparedStatement` queries instead of string concatenation.
+
+### Transaction Safety
+
+Deposit and withdrawal operations use database transactions and row-level locking to protect account balances during concurrent operations.
+
+## Getting Started
+
+### Requirements
 
 - Java 17 or later
 - MySQL 8 or later
 - Maven
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/aamoghbansal/Bank-Management-System.git
+cd Bank-Management-System
+```
+
+### 2. Create the database
+
+Make sure MySQL is running and execute:
+
+```bash
+mysql -u root -p < database/schema.sql
+```
+
+This creates the `bank_management` database and required tables.
+
+### 3. Configure MySQL credentials
+
+Open:
+
+```text
+src/main/java/com/bank/db/DBConnection.java
+```
+
+and configure your local MySQL password.
+
+Do not commit real database credentials.
+
+### 4. Build the project
+
+```bash
+mvn clean package
+```
+
+### 5. Run
+
+```bash
+mvn exec:java
+```
+
+The application opens with the login screen. New users can create an account before logging in to the banking dashboard.
+
+## Application Flow
+
+```text
+Create Account
+      │
+      ▼
+User credentials stored securely
+      │
+      ▼
+Login
+      │
+      ▼
+Banking Dashboard
+   ┌──┼─────────────┐
+   ▼  ▼             ▼
+Balance Deposit   Withdraw
+                    │
+                    ▼
+             Transaction History
+```
+
+## Learning Outcomes
+
+This project demonstrates practical knowledge of:
+
+- Object-oriented programming in Java
+- Java Swing GUI development
+- JDBC database connectivity
+- Relational database design
+- SQL transactions
+- Prepared statements
+- Password hashing
+- Maven project management
+- Separation of UI, service, model, database, and utility layers
+
+## Future Improvements
+
+- Transfer money between accounts
+- Account statement export
+- Admin dashboard
+- Role-based access
+- OTP or multi-factor authentication
+- Improved password hashing such as Argon2 or bcrypt
+- Unit and integration testing
+- Dockerized MySQL setup
+- Audit logging
+
+## Author
+
+**Aamogh Bansal**
+
+GitHub: https://github.com/aamoghbansal
